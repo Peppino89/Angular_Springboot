@@ -1,0 +1,118 @@
+<section class="new-booking">
+  <div class="container">
+    <h1 class="new-booking__title">Nuova prenotazione</h1>
+
+    @if (loading()) {
+      <p class="new-booking__state" role="status">Caricamento di servizi e barbieri…</p>
+    } @else if (errorMessage(); as message) {
+      <p class="new-booking__state new-booking__state--error" role="alert">{{ message }}</p>
+    } @else {
+      <div class="new-booking__grid">
+        <section class="new-booking__panel" aria-labelledby="new-booking-services">
+          <h2 id="new-booking-services">Servizi</h2>
+          @if (services().length) {
+            <ul class="new-booking__list" role="list">
+              @for (service of services(); track service.id) {
+                <li>
+                  <button
+                    class="new-booking__item"
+                    type="button"
+                    (click)="selectService(service.id)"
+                    [attr.aria-pressed]="selectedServiceId()===service.id"
+                  >
+                    <span class="new-booking__name">{{ service.name }}</span>
+                    <span class="new-booking__price">{{ priceFormatter.format(service.price) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>Nessun servizio disponibile.</p>
+          }
+        </section>
+
+        <section class="new-booking__panel" aria-labelledby="new-booking-barbers">
+          <h2 id="new-booking-barbers">Barbieri</h2>
+          @if (barbers().length) {
+            <ul class="new-booking__list" role="list">
+              @for (barber of barbers(); track barber.id) {
+                <li>
+                  <button class="new-booking__item" type="button" (click)="selectBarber(barber.id)" [disabled]="barber.onVacation"
+                  [attr.aria-pressed]="selectedBarberId()===barber.id"
+                  >
+                  <span class="new-booking__name">{{ barber.name }}</span>
+                  @if (barber.onVacation) {
+                    <span class="new-booking__vacation">In ferie</span>
+                  }
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>Nessun barbiere disponibile.</p>
+          }
+        </section>
+      </div>
+      @if(selectedBarberId() !== null){
+        @if (selectedBarberId() !== null) {
+          <div class="new-booking__panel new-booking__date-panel">
+            <div class="form-group new-booking__date-field">
+              <label for="booking-date">Giorno dell’appuntamento</label>
+              <input
+                id="booking-date"
+                type="date"
+                #bookingDate
+                (change)="selectDate(bookingDate.value)"
+              />
+            </div>
+
+            @if(availabilityError(); as message){
+             <p role="alert">{{ message }}</p>
+            }@else if (availability(); as result) {
+              <div class="new-booking__slots">
+                <h2>Orari disponibili</h2>
+                @if(!result.workingDay){
+                    <p role="alert"> Il negozio è chiuso questo giorno.</p>
+                }@else if(result.onVacation){
+                  <p role="alert">Il barbiere è in ferie.</p>
+                } @else if (result.complete){
+                  <p role="alert">Il barbiere è completo per questo giorno.</p>
+                } @else {
+                  <ul class="new-booking__slots-grid" role="list">
+                  @for (slot of result.availableSlots; track slot) {
+                    <li>
+                      <button
+                        class="new-booking__slot"
+                        type="button"
+                        (click)="selectSlot(slot)"
+                        [attr.aria-pressed]="selectedSlot() === slot"
+                      >
+                       {{ slot.slice(0,5) }}
+                      </button>
+
+                    </li>
+                  } @empty {
+                    <li class="new-booking__slots-empty">
+                      Nessun orario disponibile per questo giorno.
+                    </li>
+                  }
+                </ul>
+                }
+              </div>
+            }
+
+            @if(submitError(); as message){
+              <p role="alert">{{ message }}</p>
+            }
+            <button
+            class="btn btn-primary"
+            type="button"
+            (click)="confirmBooking()"
+            [disabled]="!bookingRequest()||submitting()"
+            >{{ submitting() ? 'Invio in corso...' : 'Conferma prenotazione' }}</button>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>
