@@ -14,9 +14,9 @@ The project provides APIs for:
 - JWT-based authentication;
 - role-based authorization with `USER` and `ADMIN` roles;
 - password recovery through email reset tokens;
-- barber service management;
-- service image upload and local file storage;
-- booking creation and management;
+- barber profiles, vacation status and daily availability;
+- service catalog and local image uploads for services and barbers;
+- booking creation and management for a selected barber;
 - authenticated user booking area;
 - admin booking search, filtering, pagination and sorting;
 - admin dashboard statistics.
@@ -92,7 +92,8 @@ src/main/java/com/example/barberbooking
 ├── repository
 ├── service
 ├── specification
-└── storage
+├── storage
+└── validation
 ```
 
 Key authorization-related classes:
@@ -120,7 +121,7 @@ BookingAuthorizationService
 - User registration
 - User login
 - JWT token generation
-- Password encryption with BCrypt
+- Password hashing with BCrypt
 - Role included in the authentication response
 - Custom authentication entry point
 - Custom access denied handler
@@ -138,7 +139,7 @@ BookingAuthorizationService
 ### 💈 Barber Services Management
 
 - Public view of active services
-- Admin view of all services
+- Authenticated view of all services via `GET /api/services/admin`
 - Create barber services
 - Update barber services
 - Delete barber services
@@ -146,20 +147,50 @@ BookingAuthorizationService
 - Upload service images
 - Replace an existing service image when a new one is uploaded
 - Delete associated image when a service is deleted
+- Each service has a price. All services use the same fixed 30-minute booking slots.
+
+### ✂️ Barber Management
+
+- List active barbers and view individual barber profiles
+- Manage the name, bio, active status, vacation status and photo as an admin
+- Deactivate a barber through `DELETE /api/barbers/{barberId}` and retain existing booking history
+- Query available time slots for an individual barber and date
 
 ### 📅 Booking Management
 
-- Create bookings as authenticated user
+- Create a booking for an active service and an active barber who is available for booking
+- Store each booking with its customer, service and barber. New bookings start as `IN_ATTESA`.
 - View all bookings as admin
 - View authenticated user's bookings
 - Filter bookings by status
 - Filter bookings by date
 - Update booking status
 - Delete bookings
-- Prevent duplicate bookings for the same service at the same date and time
+- Prevent overlapping bookings for the same barber and start time, including when the selected services differ
 - Ownership-based authorization for booking update/delete operations
 - Method-level security with `@PreAuthorize` on booking update/delete operations
 - Booking ownership check delegated to `BookingAuthorizationService` instead of passing `@AuthenticationPrincipal` into update/delete controller methods
+
+### 🗓️ Booking Rules and Availability
+
+- Appointments can be booked from Tuesday to Saturday in 30-minute slots. The first start time is `08:30` and the last is `19:30`.
+- `IN_ATTESA` and `CONFERMATA` occupy a slot. Setting a booking to `ANNULLATA` releases it.
+- Availability is calculated per barber. Two different barbers can each have an appointment at the same time.
+- Today's response includes only slots that start after the current time on the server. Past dates have an empty `availableSlots` list.
+- Creation and status updates use a transactional pessimistic write lock on the barber. A status update checks for another active booking in the slot, excluding the booking being updated. A conflict returns `409 Conflict`.
+
+To book an appointment, the frontend loads the catalog with `GET /api/services` and `GET /api/barbers`, queries `GET /api/barbers/{barberId}/availability?date=YYYY-MM-DD`, then submits the chosen service, barber and slot to `POST /api/bookings` with a JWT. A successful request returns `200 OK` and the new booking.
+
+Availability returns `200 OK` for an existing barber even on a closed day or when there are zero available slots. Use the response fields to distinguish the cases.
+
+| Field | Meaning |
+| --- | --- |
+| `workingDay` | Whether the date falls between Tuesday and Saturday |
+| `onVacation` | The barber's current vacation flag |
+| `complete` | All scheduled slots for an active barber on a working day are occupied, before filtering out elapsed times |
+| `availableSlots` | Bookable start times for that date, as `HH:mm:ss` strings |
+
+Closed days, inactive barbers and barbers on vacation return an empty list. A missing barber returns `404 Not Found`.
 
 ### 📊 Admin Dashboard
 
@@ -184,7 +215,7 @@ Implemented using **Spring Data JPA Specifications**.
 
 ### 🖼 Image Upload
 
-Service images are stored locally.
+Service and barber images are stored locally. Both upload endpoints accept a multipart form field named `file`.
 
 Supported formats:
 
@@ -227,6 +258,7 @@ ADMIN
 Can:
 
 - view active services;
+- view barber profiles and daily availability;
 - create bookings;
 - view personal bookings;
 - update own booking status;
@@ -237,7 +269,9 @@ Can:
 Can:
 
 - manage barber services;
+- manage barber profiles and vacation status;
 - upload service images;
+- upload barber images;
 - view all bookings;
 - search and filter bookings;
 - update any booking status;
@@ -251,6 +285,9 @@ Public endpoints:
 ```text
 /api/auth/**
 GET /api/services
+GET /api/barbers
+GET /api/barbers/{barberId}
+GET /api/barbers/{barberId}/availability?date=YYYY-MM-DD
 /uploads/**
 /swagger-ui/**
 /v3/api-docs/**
@@ -263,15 +300,19 @@ Admin-only endpoints:
 POST   /api/services/**
 PUT    /api/services/**
 DELETE /api/services/**
+POST   /api/barbers/**
+PUT    /api/barbers/**
+DELETE /api/barbers/**
 GET    /api/bookings
 GET    /api/bookings/admin/**
 GET    /api/bookings/status/**
 GET    /api/bookings/date/**
 ```
 
-Authenticated user endpoints:
+Authenticated endpoints:
 
 ```text
+GET    /api/services/admin
 GET    /api/bookings/user/me
 POST   /api/bookings
 PATCH  /api/bookings/{id}/status
@@ -330,6 +371,18 @@ DELETE /api/services/{id}
 POST   /api/services/{id}/image
 ```
 
+### Barbers
+
+```http
+GET    /api/barbers
+GET    /api/barbers/{barberId}
+GET    /api/barbers/{barberId}/availability?date=YYYY-MM-DD
+POST   /api/barbers
+PUT    /api/barbers/{barberId}
+DELETE /api/barbers/{barberId}
+POST   /api/barbers/{barberId}/image
+```
+
 ### Bookings
 
 ```http
@@ -371,7 +424,6 @@ GET /api/dashboard/stats
   "name": "Taglio Uomo",
   "description": "Taglio classico o moderno",
   "price": 18.0,
-  "durationMinutes": 30,
   "active": true
 }
 ```
@@ -385,31 +437,74 @@ GET /api/dashboard/stats
   "description": "Taglio classico o moderno",
   "imageUrl": "/uploads/services/image.webp",
   "price": 18.0,
-  "durationMinutes": 30,
   "active": true
+}
+```
+
+### BarberRequest
+
+```json
+{
+  "name": "Giuseppe Verdi",
+  "bio": "Specializzato in tagli classici e sfumature.",
+  "active": true,
+  "onVacation": false
+}
+```
+
+### BarberResponse
+
+```json
+{
+  "id": 3,
+  "name": "Giuseppe Verdi",
+  "bio": "Specializzato in tagli classici e sfumature.",
+  "imageUrl": "/uploads/services/barber.webp",
+  "active": true,
+  "onVacation": false
+}
+```
+
+### AvailabilityResponse
+
+```json
+{
+  "barberId": 3,
+  "date": "2027-01-08",
+  "workingDay": true,
+  "onVacation": false,
+  "complete": false,
+  "availableSlots": ["11:00:00", "16:30:00"]
 }
 ```
 
 ### BookingRequest
 
+Use a future working date and a time currently available for the selected barber. Send the date and time as a local datetime in `YYYY-MM-DDTHH:mm:ss` format.
+
 ```json
 {
-  "appointmentDateTime": "2026-08-10T10:30:00",
-  "barberServiceId": 1
+  "appointmentDateTime": "2027-01-08T11:00:00",
+  "barberServiceId": 1,
+  "barberId": 3
 }
 ```
 
 ### BookingResponse
 
+`username` identifies the customer. `barberName` is the name to display for the selected barber.
+
 ```json
 {
   "id": 1,
-  "appointmentDateTime": "2026-08-10T10:30:00",
+  "appointmentDateTime": "2027-01-08T11:00:00",
   "status": "IN_ATTESA",
-  "userId": 3,
+  "userId": 2,
   "username": "mario",
   "barberServiceId": 1,
-  "serviceName": "Taglio Uomo"
+  "serviceName": "Taglio Uomo",
+  "barberId": 3,
+  "barberName": "Giuseppe Verdi"
 }
 ```
 
@@ -481,10 +576,11 @@ Examples:
 - strong password pattern;
 - required appointment date and time;
 - future appointment date;
-- required booking service ID;
+- required booking service ID and a positive barber ID;
 - required barber service name and description;
+- barber name between 3 and 100 characters;
 - positive service price;
-- positive service duration;
+- working-day and 30-minute slot validation;
 - required booking status when updating a booking.
 
 ---
@@ -496,9 +592,11 @@ The project uses a global exception handler through `@RestControllerAdvice`.
 Handled cases include:
 
 - barber service not found;
+- barber not found;
 - booking not found;
 - user not found;
 - duplicate booking;
+- invalid booking slot or an inactive or unavailable barber or service;
 - duplicate username;
 - duplicate email;
 - invalid credentials;
@@ -516,7 +614,7 @@ Example error response:
 
 ```json
 {
-  "status": "404",
+  "errorCode": "404",
   "message": "Prenotazione non trovata"
 }
 ```
@@ -530,14 +628,16 @@ Validation errors return a field-based map, for example:
 }
 ```
 
+Creating a booking on a closed day, outside the slot grid, with an inactive service, or with an inactive barber or a barber on vacation returns `400 Bad Request`. A missing barber or service returns `404 Not Found`. A slot already occupied by another active booking for that barber returns `409 Conflict`.
+
 ---
 
 ## ⚙️ Configuration
 
-Open:
+Copy [`application.example.properties`](barber-booking/src/main/resources/application.example.properties) to `application.properties` in the same directory and set your local values:
 
 ```text
-src/main/resources/application.properties
+barber-booking/src/main/resources/application.properties
 ```
 
 Configure the database:
@@ -556,6 +656,8 @@ spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
 ```
+
+If you are upgrading an existing database from before barber support, back it up and prepare a data migration. Existing bookings need a valid `barber_id` pointing to a row in `barbers` before the required relationship can be enforced.
 
 Configure JWT:
 
@@ -618,10 +720,10 @@ Clone the repository:
 git clone <repository-url>
 ```
 
-Navigate to the backend folder:
+From the repository root, navigate to the Spring Boot module:
 
 ```bash
-cd barber-booking
+cd AppBarberShop/Backend/barber-booking
 ```
 
 Run the application:
@@ -635,6 +737,8 @@ Or using Maven Wrapper:
 ```bash
 ./mvnw spring-boot:run
 ```
+
+In PowerShell, use `.\mvnw.cmd spring-boot:run`.
 
 The backend will run on:
 
@@ -668,12 +772,21 @@ http://localhost:8080/swagger-ui/index.html
 - Login as admin and create/update/delete services.
 - Upload an image with `POST /api/services/{id}/image` using multipart form-data key `file`.
 
+### Barbers and Availability
+
+- Call `GET /api/barbers` and choose an active barber.
+- Request availability for a future Tuesday–Saturday date and check that each returned slot starts on the half-hour grid from `08:30` to `19:30`.
+- Request a Monday and verify `workingDay: false` and an empty `availableSlots` list.
+- Mark a test barber as on vacation and verify `onVacation: true` and an empty `availableSlots` list.
+
 ### Bookings
 
-- Login as user.
-- Create a booking with a future date.
-- Verify it appears in `GET /api/bookings/user/me`.
-- Try creating a duplicate booking for the same service at the same date and time.
+- Log in as a test user and book a future available slot with `barberId`, `barberServiceId` and `appointmentDateTime`.
+- Verify that `GET /api/bookings/user/me` includes the booking, its `IN_ATTESA` status and the correct `barberName`.
+- Try booking the same barber and time with a different service. Expect `409 Conflict`.
+- Check that the occupied time is absent from that barber's availability and can still be available for a different barber.
+- Send two overlapping requests for the same free slot. Expect one success and one `409 Conflict`.
+- Cancel a booking and book the freed slot again. Try reactivating the original booking and expect `409 Conflict`. Verify its status remains `ANNULLATA`.
 - Delete only bookings owned by the authenticated user.
 - Try updating/deleting another user's booking as `USER` and verify that access is denied.
 - Try updating/deleting any booking as `ADMIN` and verify that the operation is allowed.
@@ -702,6 +815,7 @@ During the development of this backend I strengthened my knowledge of:
 - DTO pattern
 - Layered architecture
 - JPA relationships
+- Transaction boundaries and pessimistic locking for booking conflicts
 - Spring Data Specifications
 - Pagination and sorting
 - File upload management

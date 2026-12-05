@@ -8,4 +8,6 @@ export type BookingResponse = {
   username: string;
   barberServiceId: number;
   serviceName: string;
+  barberId: number;
+  barberName: string;
 };

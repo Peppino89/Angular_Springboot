@@ -10,4 +10,12 @@ export const BOOKING_ROUTES: Routes = [
       import('./my-bookings/my-bookings.component')
         .then((m) => m.MyBookingsComponent),
   },
+
+  {
+    path:'new',
+    canActivate:[authGuard],
+    loadComponent:()=>
+      import('./new-booking/new-booking.component')
+        .then((m)=>m.NewBookingComponent)
+  }
 ];
