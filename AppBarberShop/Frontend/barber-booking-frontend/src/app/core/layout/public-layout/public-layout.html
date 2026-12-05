@@ -1,149 +1,65 @@
 <div class="public-layout">
-
-  <header class="public-header">
+  <header class="public-header" (keydown.escape)="closeMenuOnEscape(menuToggle)">
     <div class="container public-header__content">
-
       <a routerLink="/" class="brand" (click)="closeMenu()">
-        <span class="brand__mark">
-          <i class="bx bx-cut"></i>
-        </span>
+        <span class="brand__mark" aria-hidden="true"><i class="bx bx-cut"></i></span>
         <span class="brand__text">BarberBooking</span>
       </a>
 
-      <nav class="public-nav" aria-label="Navigazione principale">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-          <i class="bx bx-home-alt-2"></i>
-          <span>Home</span>
-        </a>
-
-        <a routerLink="/services" routerLinkActive="active">
-          <i class="bx bx-cut"></i>
-          <span>Servizi</span>
-        </a>
-
-        <a routerLink="/about" routerLinkActive="active">
-          <i class="bx bx-store-alt"></i>
-          <span>Chi siamo</span>
-        </a>
-
-        @if(!isLoggedIn()){
-        <a routerLink="/bookings" routerLinkActive="active">
-          <i class="bx bx-calendar"></i>
-          <span>Prenotazioni</span>
-        </a>
-        }
-      </nav>
-
-      <div class="public-actions">
-
-        @if(isLoggedIn() && currentUser()){
-        <a routerLink="/bookings" class="btn btn-outline">
-          <i class="bx bx-user"></i>
-          <span>Ciao {{ currentUser()?.username }}</span>
-        </a>
-
-          @if(isAdmin()){
-            <a routerLink="/admin" class="btn btn-primary">
-              <i class="bx bx-layout"></i>
-              <span>Dashboard</span>
-            </a>
-          }@else{
-            <a routerLink="/bookings" class="btn btn-primary">
-              <i class="bx bx-layout"></i>
-              <span>Le mie prenotazioni</span>
-            </a>
-          }
-
-          <button class="btn btn-outline" type="button" (click)="logout()">
-            <i class="bx bx-log-out"></i>
-            <span>Esci</span>
-          </button>
-
-        }
-
-        @else {
-          <a routerLink="/auth/login" class="btn btn-outline">
-            <i class="bx bx-log-in"></i>
-            <span>Accedi</span>
-          </a>
-
-          <a routerLink="/auth/register" class="btn btn-primary">
-            <i class="bx bx-calendar-plus"></i>
-            <span>Prenota</span>
-          </a>
-        }
-      </div>
-
       <button
+        #menuToggle
         class="menu-toggle"
         type="button"
         (click)="toggleMenu()"
-        [class.open]="menuOpen()"
         [attr.aria-expanded]="menuOpen()"
-        aria-label="Apri o chiudi menu"
+        [attr.aria-label]="menuOpen() ? 'Chiudi menu' : 'Apri menu'"
+        aria-controls="site-navigation"
       >
-        <i class="bx" [class.bx-menu]="!menuOpen()" [class.bx-x]="menuOpen()"></i>
+        <i class="bx" [class.bx-menu]="!menuOpen()" [class.bx-x]="menuOpen()" aria-hidden="true"></i>
       </button>
 
+      <nav
+        id="site-navigation"
+        class="public-nav"
+        [class.public-nav--open]="menuOpen()"
+        aria-label="Navigazione principale"
+      >
+        <div class="public-nav__links">
+          <a
+            routerLink="/"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+          >Home</a>
+          <a routerLink="/services" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
+            Servizi
+          </a>
+          <a routerLink="/about" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
+            Chi siamo
+          </a>
+          @if (isLoggedIn()) {
+            <a routerLink="/bookings" routerLinkActive="active" ariaCurrentWhenActive="location" (click)="closeMenu()">
+              Le mie prenotazioni
+            </a>
+            @if (isAdmin()) {
+              <a routerLink="/admin" (click)="closeMenu()">Dashboard</a>
+            }
+          }
+        </div>
+
+        <div class="public-actions">
+          @if (isLoggedIn()) {
+            <button type="button" class="btn btn-outline" (click)="logout()">Esci</button>
+            <a routerLink="/bookings/new" class="btn btn-primary" (click)="closeMenu()">Prenota</a>
+          } @else {
+            <a routerLink="/auth/login" class="btn btn-outline" (click)="closeMenu()">Accedi</a>
+            <a routerLink="/auth/register" class="btn btn-primary" (click)="closeMenu()">Prenota</a>
+          }
+        </div>
+      </nav>
     </div>
   </header>
-
-  <nav class="mobile-menu" [class.open]="menuOpen()" aria-label="Menu mobile">
-    <a routerLink="/" (click)="closeMenu()">
-      <i class="bx bx-home-alt-2"></i>
-      <span>Home</span>
-    </a>
-
-    <a routerLink="/services" (click)="closeMenu()">
-      <i class="bx bx-cut"></i>
-      <span>Servizi</span>
-    </a>
-    <a routerLink="/about" (click)="closeMenu()">
-      <i class="bx bx-store-alt"></i>
-      <span>Chi siamo</span>
-    </a>
-    <a routerLink="/bookings" (click)="closeMenu()">
-      <i class="bx bx-calendar"></i>
-      <span>Prenotazioni</span>
-    </a>
-
-    @if(isLoggedIn() && currentUser()){
-      <a routerLink= "/bookings" (click)="closeMenu()">
-        <i class="bx bx-user"></i>
-        <span>Ciao {{ currentUser()?.username }}</span>
-      </a>
-
-      @if(isAdmin()){
-        <a routerLink="/admin"  class="mobile-menu__cta" (click)="closeMenu()">
-          <i class="bx bx-layou"></i>
-          <span>Dashboard</span>
-        </a>
-      }@else{
-        <a routerLink="/bookings"  class="mobile-menu__cta" (click)="closeMenu()">
-          <i class="bx bx-check"></i>
-          <span>Le mie prenotazioni</span>
-        </a>
-      }
-      <button class="mobile-menu__logout" type="button" (click)="logout()">
-        <i class="bx bx-log-out"></i>
-        <span>Esci</span>
-      </button>
-
-    } @else {
-
-
-      <a routerLink="/auth/login" class="btn btn-outline">
-        <i class="bx bx-log-in"></i>
-        <span>Accedi</span>
-      </a>
-
-      <a routerLink="/auth/register" class="btn btn-primary">
-        <i class="bx bx-calendar-plus"></i>
-        <span>Prenota ora</span>
-      </a>
-
-    }
-  </nav>
 
   <main class="public-main">
     <router-outlet></router-outlet>
@@ -151,16 +67,8 @@
 
   <footer class="public-footer">
     <div class="container public-footer__content">
-      <p>
-        <i class="bx bx-copyright"></i>
-        <span>2026 BarberBooking</span>
-      </p>
-
-      <p>
-        <i class="bx bx-heart"></i>
-        <span>Made with Angular & Spring Boot</span>
-      </p>
+      <p>© 2026 BarberBooking</p>
+      <a routerLink="/about">Chi siamo</a>
     </div>
   </footer>
-
 </div>

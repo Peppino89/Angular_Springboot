@@ -28,6 +28,23 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
       },
+      {
+        path: '',
+        canActivate: [authGuard],
+        loadComponent: () => import('./core/layout/user-layout/user-layout').then((m) => m.UserLayout),
+        children: [
+          {
+            path: 'profile',
+            loadChildren: () =>
+              import('./features/profile/profile.routes').then((r) => r.PROFILE_ROUTES),
+          },
+          {
+            path: 'bookings',
+            loadChildren: () =>
+              import('./features/booking/booking.routes').then((r) => r.BOOKING_ROUTES),
+          },
+        ],
+      },
     ],
   },
 
@@ -38,24 +55,6 @@ export const routes: Routes = [
       {
         path: '',
         loadChildren: () => import('./features/auth/auth.routes').then((r) => r.AUTH_ROUTES),
-      },
-    ],
-  },
-
-  {
-    path: '',
-    canActivate: [authGuard],
-    loadComponent: () => import('./core/layout/user-layout/user-layout').then((m) => m.UserLayout),
-    children: [
-      {
-        path: 'profile',
-        loadChildren: () =>
-          import('./features/profile/profile.routes').then((r) => r.PROFILE_ROUTES),
-      },
-      {
-        path: 'bookings',
-        loadChildren: () =>
-          import('./features/booking/booking.routes').then((r) => r.BOOKING_ROUTES),
       },
     ],
   },
