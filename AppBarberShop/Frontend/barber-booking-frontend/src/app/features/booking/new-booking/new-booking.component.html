@@ -37,13 +37,28 @@
             <ul class="new-booking__list" role="list">
               @for (barber of barbers(); track barber.id) {
                 <li>
-                  <button class="new-booking__item" type="button" (click)="selectBarber(barber.id)" [disabled]="barber.onVacation"
-                  [attr.aria-pressed]="selectedBarberId()===barber.id"
+                  <button
+                    class="new-booking__item new-booking__barber"
+                    type="button"
+                    (click)="selectBarber(barber.id)"
+                    [disabled]="barber.onVacation"
+                    [attr.aria-pressed]="selectedBarberId() === barber.id"
                   >
-                  <span class="new-booking__name">{{ barber.name }}</span>
-                  @if (barber.onVacation) {
-                    <span class="new-booking__vacation">In ferie</span>
-                  }
+                    <span class="new-booking__avatar" aria-hidden="true">
+                      {{ barber.name.charAt(0) }}
+                      @if (barber.imageUrl; as imageUrl) {
+                        <img
+                          #barberPhoto
+                          [src]="backendUrl + imageUrl"
+                          alt=""
+                          (error)="barberPhoto.hidden = true"
+                        />
+                      }
+                    </span>
+                    <span class="new-booking__name">{{ barber.name }}</span>
+                    @if (barber.onVacation) {
+                      <span class="new-booking__vacation">In ferie</span>
+                    }
                   </button>
                 </li>
               }
@@ -101,15 +116,19 @@
               </div>
             }
 
-            @if(submitError(); as message){
-              <p role="alert">{{ message }}</p>
-            }
-            <button
-            class="btn btn-primary"
-            type="button"
-            (click)="confirmBooking()"
-            [disabled]="!bookingRequest()||submitting()"
-            >{{ submitting() ? 'Invio in corso...' : 'Conferma prenotazione' }}</button>
+            <div class="new-booking__actions">
+              @if (submitError(); as message) {
+                <p role="alert">{{ message }}</p>
+              }
+              <button
+                class="btn btn-primary"
+                type="button"
+                (click)="confirmBooking()"
+                [disabled]="!bookingRequest() || submitting()"
+              >
+                {{ submitting() ? 'Invio in corso...' : 'Conferma prenotazione' }}
+              </button>
+            </div>
           </div>
         }
       }

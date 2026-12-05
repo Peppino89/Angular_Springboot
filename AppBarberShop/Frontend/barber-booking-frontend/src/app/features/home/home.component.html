@@ -1,238 +1,106 @@
-<section class="hero">
-
-  <div class="container hero__container">
-
-    <div class="hero__content fade-up">
-
-      <span class="hero__eyebrow">
-        Classic cuts. Modern experience.
-      </span>
-
-      <h1 class="hero__title">
-        <span>Il tuo stile,</span>
-        <span> la nostra passione.</span>
-      </h1>
-
-      <p class="hero__description">
-        Prenota il tuo appuntamento online in pochi click,
-        scegli il servizio più adatto a te e vivi un'esperienza
-        Barber premium senza attese.
-      </p>
-
+<section class="hero" aria-labelledby="home-title">
+  <img
+    class="hero__image"
+    src="images/home/hero-barber.jpeg"
+    alt=""
+    width="2752"
+    height="1536"
+    fetchpriority="high"
+  />
+  <div class="container hero__inner">
+    <div class="hero__content">
+      <h1 id="home-title">Il tuo prossimo <em>taglio.</em></h1>
+      <p>Scegli il servizio, il tuo barbiere e l’orario che preferisci. Prenota online in pochi passaggi.</p>
       <div class="hero__actions">
-
-        <a routerLink="/auth/register" class="btn btn-primary">
-          <i class="bx bx-calendar-plus"></i>
-          <span>Prenota ora</span>
+        <a [routerLink]="bookingLink()" class="btn btn-primary">
+          Prenota ora <i class="bx bx-right-arrow-alt" aria-hidden="true"></i>
         </a>
-
-        <a routerLink="/services" class="btn btn-outline">
-          <i class="bx bx-cut"></i>
-          <span>Scopri i servizi</span>
-        </a>
-
-      </div>
-      <div class="hero__stats">
-
-        @for (stat of heroStats; track stat.label) {
-
-          <div class="hero__stat">
-
-            <span class="hero__stat-icon">
-              <i [class]="stat.icon"></i>
-            </span>
-
-            <div>
-              <strong>{{ stat.value }}</strong>
-              <small>{{ stat.label }}</small>
-            </div>
-
-          </div>
-
-        }
-
-      </div>
-
-
-    </div>
-
-    <div class="hero__image-wrapper fade-in">
-
-      <div class="hero__image-card">
-
-        <img
-          src="/images/home/hero-barber.jpeg"
-          alt="Barbiere professionale durante un taglio in un salone elegante"
-        >
-        <div class="hero__image-overlay"></div>
+        <a routerLink="/services" class="btn btn-outline">Scopri i servizi</a>
       </div>
     </div>
   </div>
 </section>
-<div class="line-divisor"></div>
-<section class="how-it-works section">
 
+<section class="featured-services section" aria-labelledby="home-services">
   <div class="container">
-    <div class="section-title how-it-works__header">
-      <span>Come funziona</span>
-      <h2>Prenotare il tuo taglio non è mai stato così semplice.</h2>
-
-      <p>
-        BarberBooking rende l’esperienza più veloce, ordinata e moderna:
-        scegli il servizio, prenota online e arriva già pronto per il tuo appuntamento.
-      </p>
-    </div>
-
-    <div class="how-it-works__grid">
-
-      @for (step of howItWorksSteps; track step.title; let index = $index) {
-
-        <article class="how-step fade-up">
-          <div class="how-step__number">
-            0{{ index + 1 }}
-          </div>
-          <div class="how-step__icon">
-            <i [class]="step.icon"></i>
-          </div>
-          <h3>{{ step.title }}</h3>
-          <p>{{ step.description }}</p>
-        </article>
-
-      }
-
-    </div>
-
-  </div>
-
-</section>
-<section class="featured-services section">
-
-  <div class="container">
-
-    <div class="section-title featured-services__header">
-
-      <span>I nostri servizi</span>
-
-      <h2>
-        Scegli il trattamento più adatto al tuo stile.
-      </h2>
-
-      <p>
-        Dai tagli classici alle sfumature moderne, BarberBooking ti permette
-        di prenotare il servizio giusto in pochi click.
-      </p>
-
+    <div class="featured-services__heading">
+      <h2 id="home-services">Servizi in evidenza</h2>
+      <a routerLink="/services" class="home-text-link">
+        Tutti i servizi <i class="bx bx-right-arrow-alt" aria-hidden="true"></i>
+      </a>
     </div>
 
     @if (servicesLoading()) {
-
+      <p class="featured-services__state" role="status">Caricamento dei servizi…</p>
+    } @else if (servicesErrorMessage(); as message) {
       <div class="featured-services__state">
-        <i class="bx bx-loader-alt bx-spin"></i>
-        <p>Caricamento servizi in evidenza...</p>
+        <p role="alert">{{ message }}</p>
+        <button class="btn btn-outline" type="button" (click)="loadFeaturedServices()">Riprova</button>
       </div>
-
-    } @else if (servicesErrorMessage()) {
-
-      <div class="featured-services__state featured-services__state--error">
-        <i class="bx bx-error-circle"></i>
-        <p>{{ servicesErrorMessage() }}</p>
-
-        <button class="btn btn-primary" type="button" (click)="loadFeaturedServices()">
-          <i class="bx bx-refresh"></i>
-          <span>Riprova</span>
-        </button>
-      </div>
-
     } @else {
-
       <div class="featured-services__grid">
-
         @for (service of featuredServices(); track service.id) {
-
-          <article class="service-card fade-up">
-
-            @if (service.imageUrl) {
-              <div class="service-card__image">
+          <article class="home-service">
+            <div class="home-service__media" aria-hidden="true">
+              <i class="bx bx-cut"></i>
+              @if (service.imageUrl; as imageUrl) {
                 <img
-                  [src]="getImageUrl(service.imageUrl)"
-                  [alt]="service.name"
-                >
-              </div>
-            }
-
-            <div class="service-card__content">
-
-              <div class="service-card__top">
-                <div class="service-card__icon">
-                  <i class="bx bx-cut"></i>
-                </div>
-
-                <strong class="service-card__price">
-                  €{{ service.price }}
-                </strong>
-              </div>
-
-              <h3>{{ service.name }}</h3>
-
-              <p>{{ service.description }}</p>
-
-              <div class="service-card__meta">
-                <span>
-                  <i class="bx bx-check-circle"></i>
-                  Disponibile
-                </span>
-
-              </div>
-
+                  #servicePhoto
+                  [src]="backendUrl + imageUrl"
+                  alt=""
+                  loading="lazy"
+                  (error)="servicePhoto.hidden = true"
+                />
+              }
             </div>
-
-            <a routerLink="/auth/register" class="service-card__link">
-              <span>Prenota</span>
-              <i class="bx bx-right-arrow-alt"></i>
-            </a>
-
+            <div class="home-service__body">
+              <div class="home-service__heading">
+                <h3>{{ service.name }}</h3>
+                <span class="home-service__price">{{ priceFormatter.format(service.price) }}</span>
+              </div>
+              @if (service.description) {
+                <p>{{ service.description }}</p>
+              }
+            </div>
           </article>
-
+        } @empty {
+          <p class="featured-services__state">Nessun servizio al momento.</p>
         }
-
       </div>
-
-      <div class="featured-services__action">
-        <a routerLink="/services" class="btn btn-outline">
-          <i class="bx bx-list-ul"></i>
-          <span>Vedi tutti i servizi</span>
-        </a>
-      </div>
-
     }
-
   </div>
-
 </section>
-<section class="home-cta section">
-  <div class="container">
-    <div class="home-cta__box fade-up">
-      <div class="home-cta__content">
-        <span class="home-cta__eyebrow">Pronto per il tuo prossimo taglio?</span>
-        <h2>Trasforma il tuo prossimo taglio in un’esperienza semplice e premium.</h2>
-        <p>
-          Scegli il servizio, trova l’orario più comodo e lascia che BarberBooking
-          renda ogni prenotazione più rapida, ordinata e senza stress.
-        </p>
-      </div>
 
-      <div class="home-cta__actions">
-        <a routerLink="/auth/register" class="btn btn-primary">
-          <i class="bx bx-calendar-plus"></i>
-          <span>Prenota ora</span>
-        </a>
-
-        <a routerLink="/services" class="btn btn-outline home-cta__outline">
-          <i class="bx bx-cut"></i>
-          <span>Scopri i servizi</span>
-        </a>
-
-      </div>
+<section class="booking-guide section" aria-labelledby="booking-guide-title">
+  <div class="container booking-guide__inner">
+    <div>
+      <h2 id="booking-guide-title">Come prenotare</h2>
+      <a [routerLink]="bookingLink()" class="btn btn-primary">
+        Prenota ora <i class="bx bx-right-arrow-alt" aria-hidden="true"></i>
+      </a>
     </div>
+    <ol class="booking-guide__steps">
+      <li>
+        <i class="bx bx-cut" aria-hidden="true"></i>
+        <div>
+          <h3>Scegli servizio e barbiere</h3>
+          <p>Seleziona il trattamento e chi si prenderà cura di te.</p>
+        </div>
+      </li>
+      <li>
+        <i class="bx bx-calendar" aria-hidden="true"></i>
+        <div>
+          <h3>Trova un orario</h3>
+          <p>Consulta gli orari disponibili per il giorno che preferisci.</p>
+        </div>
+      </li>
+      <li>
+        <i class="bx bx-check" aria-hidden="true"></i>
+        <div>
+          <h3>Conferma la richiesta</h3>
+          <p>Segui lo stato dell’appuntamento da Le mie prenotazioni.</p>
+        </div>
+      </li>
+    </ol>
   </div>
 </section>

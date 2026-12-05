@@ -9,6 +9,7 @@ import { AvailabilityResponse } from '../../../core/models/barber/availability-r
 import { BookingRequest } from '../../../core/models/booking/booking-request';
 import { BookingApiService } from '../../../core/services/booking-api-service';
 import { Router } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-new-booking',
@@ -58,6 +59,7 @@ export class NewBookingComponent implements OnInit {
     currency: 'EUR',
   });
   private availabilityRequest?: Subscription;
+  readonly backendUrl=environment.backendUrl;
 
   ngOnInit(): void {
     forkJoin({
