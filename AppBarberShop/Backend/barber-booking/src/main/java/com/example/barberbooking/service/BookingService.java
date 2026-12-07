@@ -86,7 +86,7 @@ public class BookingService {
 
         Booking booking = Booking.builder()
                 .appointmentDateTime(request.getAppointmentDateTime())
-                .status(BookingStatus.IN_ATTESA)
+                .status(BookingStatus.CONFERMATA)
                 .user(user)
                 .barberService(barberService)
                 .barber(barber)
@@ -171,7 +171,6 @@ public class BookingService {
     public void deleteBooking(Long id) {
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new BookingNotFoundException("Prenotazione non trovata"));
-
         bookingRepository.delete(booking);
     }
 
