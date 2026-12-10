@@ -1,1 +1,58 @@
-<p>profile-component works!</p>
+<section class="profile">
+  <div class="container profile__content">
+    <h1 class="profile__title">Il mio account</h1>
+
+    @if (currentUser(); as user) {
+      <div class="profile__card surface">
+        <span class="profile__avatar" aria-hidden="true">
+          {{ user.username.charAt(0).toUpperCase() }}
+        </span>
+
+        <dl class="profile__details">
+          <div>
+            <dt>Nome utente</dt>
+            <dd>{{ user.username }}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{{ user.email }}</dd>
+          </div>
+        </dl>
+
+        <div class="profile__actions">
+          <button
+            #resetButton
+            type="button"
+            class="btn btn-primary"
+            aria-haspopup="dialog"
+            [disabled]="sendingResetLink()"
+            (click)="sendResetLink(resetDialog)"
+          >
+            {{ sendingResetLink() ? 'Invio del link…' : 'Cambia password' }}
+          </button>
+
+          @if (resetLinkError(); as message) {
+            <p class="form-error" role="alert">{{ message }}</p>
+          }
+        </div>
+
+        <dialog
+          #resetDialog
+          class="profile__dialog surface"
+          aria-labelledby="reset-dialog-title"
+          aria-describedby="reset-dialog-message"
+          (close)="resetButton.focus()"
+        >
+          <h2 id="reset-dialog-title">Controlla la tua email</h2>
+          <p id="reset-dialog-message">
+            Abbiamo inviato a <strong>{{ user.email }}</strong> il link per cambiare la password.
+            Il link è valido per 15 minuti.
+          </p>
+          <form method="dialog">
+            <button type="submit" class="btn btn-outline" autofocus>Chiudi</button>
+          </form>
+        </dialog>
+      </div>
+    }
+  </div>
+</section>

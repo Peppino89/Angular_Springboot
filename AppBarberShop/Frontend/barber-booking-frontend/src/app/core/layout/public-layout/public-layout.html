@@ -42,6 +42,9 @@
             <a routerLink="/bookings" routerLinkActive="active" ariaCurrentWhenActive="location" (click)="closeMenu()">
               Le mie prenotazioni
             </a>
+            <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
+              Il mio account
+            </a>
             @if (isAdmin()) {
               <a routerLink="/admin" (click)="closeMenu()">Dashboard</a>
             }

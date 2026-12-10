@@ -192,12 +192,12 @@
   font-weight: 600;
 }
 
-.auth-switch a {
+.auth-link {
   color: var(--color-primary);
   font-weight: 800;
 }
 
-.auth-switch a:hover {
+.auth-link:hover {
   text-decoration: underline;
 }
 

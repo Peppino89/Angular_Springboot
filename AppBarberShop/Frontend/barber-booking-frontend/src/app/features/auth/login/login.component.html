@@ -63,10 +63,12 @@
     }
   </div>
 
+  <a class="auth-link" routerLink="/auth/forgot-password">Password dimenticata?</a>
+
   <button class="btn btn-primary auth-submit" type="submit" [disabled]="loading()" >
     @if(loading()){
       <i class="bx bx-loader-alt bx-spin"></i>
-      <span>Accessp in corso</span>
+      <span>Accesso in corso</span>
     }@else{
       <i class="bx bx-log-in"></i>
       <span>Accedi</span>
@@ -75,7 +77,7 @@
 </form>
 <p class="auth-switch">
   Non hai ancora un account ?
-  <a routerLink="/auth/register">Registrati</a>
+  <a class="auth-link" routerLink="/auth/register">Registrati</a>
 </p>
 </div>
 </section>
