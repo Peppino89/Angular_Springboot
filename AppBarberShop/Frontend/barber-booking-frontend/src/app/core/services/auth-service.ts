@@ -35,6 +35,27 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/register`, request);
   }
 
+  requestPasswordReset(email: string): Observable<string> {
+    return this.http.post(`${environment.apiUrl}/auth/forgot-password`, { email }, {
+      responseType: 'text',
+    });
+  }
+
+  validatePasswordResetToken(token: string): Observable<{ valid: boolean }> {
+    return this.http.get<{ valid: boolean }>(`${environment.apiUrl}/auth/reset-password/validate`, {
+      params: { token },
+    });
+  }
+
+  resetPassword(request: {
+    token: string;
+    newPassword: string;
+    confirmNewPassword: string;
+  }): Observable<string> {
+    return this.http.post(`${environment.apiUrl}/auth/reset-password`, request, {
+      responseType: 'text',
+    });
+  }
 
   isTokenExpired(token:string){
     const payload = this.getTokenPayload(token);

@@ -78,6 +78,8 @@ public class AuthService {
                 .ifPresent(
                         user -> {
                             passwordResetTokenRepository.deleteByUser(user);
+                            // Esegue il DELETE prima dell'INSERT per rispettare il vincolo univoco su user_id.
+                            passwordResetTokenRepository.flush();
 
                             String token = UUID.randomUUID().toString();
 
